@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Ders Takip">
+    <title>Özel Ders Takip Paneli (v31 — Bakiye PDF ve Sabit Öğrenci Butonları)</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1260px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; color: #1e293b; font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        h2 { color: #1e293b; font-size: 18px; margin: 22px 0 10px; }
+        .summary { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .card { flex: 1; min-width: 180px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; }
+        .card h3 { margin: 0 0 5px 0; font-size: 13px; color: #64748b; text-transform: uppercase; }
+        .card p { margin: 0; font-size: 22px; font-weight: bold; color: #0f172a; }
+        .card.paid p { color: #16a34a; }
+        .card.unpaid p { color: #dc2626; }
+        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; background: #f8fafc; padding: 15px; border-radius: 8px; align-items: center; }
+        input, select, button, textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; }
+        .date-input { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; color: #1e293b; background: #fff; }
+        .date-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+        .check-wrap { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 9px 12px; border-radius: 6px; font-size: 13px; color: #1e293b; }
+        .check-wrap input { width: auto; padding: 0; margin: 0; }
+        button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+        button:hover { background: #1d4ed8; }
+        .btn-repeat { background: #059669; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+        .btn-repeat:hover { background: #047857; }
+        .btn-add-date { background: #2563eb; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+        .btn-add-date:hover { background: #1d4ed8; }
+        .btn-edit { background: #0f766e; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+        .btn-edit:hover { background: #0d9488; }
+        .btn-del { background: #ef4444; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+        .btn-del:hover { background: #dc2626; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { padding: 11px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        th { background: #f1f5f9; color: #475569; font-size: 13px; }
+        .grade-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #e0e7ff; color: #3730a3; font-size: 12px; font-weight: 600; }
+        .repeat-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #d1fae5; color: #065f46; font-size: 12px; font-weight: 600; }
+        .once-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 600; }
+        .status-group { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; border: none; }
+        .badge.paid { background: #dcfce7; color: #15803d; }
+        .badge.unpaid { background: #fee2e2; color: #b91c1c; }
+        .badge.done { background: #dbeafe; color: #1d4ed8; }
+        .badge.not-done { background: #fef3c7; color: #b45309; }
+        .paid-date-btn { background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .paid-date-btn:hover { background: #dcfce7; }
+        .actions-cell { display: flex; gap: 6px; }
+        .student-row { border-left: 5px solid var(--student-accent, #2563eb); background: var(--student-bg, #ffffff); }
+        .student-row td:first-child { box-shadow: inset 4px 0 0 var(--student-accent, #2563eb); }
+        .student-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; border: 1.5px solid var(--student-accent, #2563eb); background: #fff; color: #0f172a; }
+        .student-summary-row { cursor: pointer; transition: filter 0.15s ease; }
+        .student-summary-row:hover { filter: brightness(0.97); }
+        .student-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: var(--student-accent, #2563eb); color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+        .student-cell-inner { display: inline-flex; align-items: center; gap: 8px; }
+        .amt-paid { color: #15803d; font-weight: 700; }
+        .amt-pending { color: #dc2626; font-weight: 700; }
+        .amt-zero { color: #64748b; font-weight: 600; }
+        .detail-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 6px solid var(--detail-accent, #2563eb); padding: 14px 16px; border-radius: 10px; margin-bottom: 14px; }
+        .detail-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .detail-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-back { background: #334155; color: #fff; padding: 9px 14px; border-radius: 6px; font-size: 13px; }
+        .btn-back:hover { background: #1e293b; }
+        .detail-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .accordion-drawer-row > td { padding: 0 !important; border-bottom: 2px solid var(--student-accent, #2563eb); background: #f8fafc; }
+        .accordion-drawer { border-left: 5px solid var(--student-accent, #2563eb); background: var(--student-bg, #eff6ff); padding: 14px 16px; }
+        .accordion-drawer-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        .accordion-drawer-title { font-size: 14px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .accordion-drawer-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .accordion-mini-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1; margin-top: 0; }
+        .accordion-mini-table th, .accordion-mini-table td { padding: 8px 10px; font-size: 12.5px; }
+        .accordion-toggle-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: #fff; border: 1px solid #cbd5e1; color: #334155; font-weight: 700; font-size: 12px; }
+        .btn-more-lessons { width: 100%; margin-top: 8px; background: #e2e8f0; color: #1e293b; padding: 7px 12px; font-size: 12px; border-radius: 6px; }
+        .btn-more-lessons:hover { background: #cbd5e1; }
+        .filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .filter-row input { flex: 1; min-width: 220px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; font-size: 13px; color: #64748b; }
+        .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; }
+        .status-banner { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+        .status-banner.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .status-banner.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 2000; }
+        .toast.show { opacity: 1; }
+
+        .btn-pdf { background: #0f766e; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 5px; }
+        .btn-pdf:hover { background: #115e59; }
+        .pdf-modal-box { max-width: 720px; }
+        .pdf-sheet { background: #fff; color: #0f172a; padding: 24px; border: 1px solid #cbd5e1; border-radius: 10px; }
+        .pdf-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .pdf-sheet-title { margin: 0; font-size: 20px; color: #0f172a; }
+        .pdf-sheet-sub { margin: 4px 0 0; font-size: 13px; color: #475569; }
+        .pdf-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; }
+        .pdf-table th, .pdf-table td { border: 1px solid #cbd5e1; padding: 9px 10px; font-size: 13px; text-align: left; white-space: normal; }
+        .pdf-table th { background: #f1f5f9; color: #1e293b; }
+        .pdf-total-box { display: flex; justify-content: space-between; align-items: center; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px 16px; font-size: 15px; font-weight: 700; color: #92400e; }
+        .pdf-empty { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 18px; text-align: center; color: #475569; font-size: 14px; }
+        @media print {
+            body { background: #fff !important; padding: 0 !important; }
+            body.printing-receivable .container,
+            body.printing-receivable #paymentModal,
+            body.printing-receivable #addLessonModal,
+            body.printing-receivable #editRecurringModal,
+            body.printing-receivable #pasteModal,
+            body.printing-receivable #toast { display: none !important; }
+            body.printing-receivable #receivablePdfModal {
+                display: block !important;
+                position: static !important;
+                background: #fff !important;
+                padding: 0 !important;
+            }
+            body.printing-receivable .pdf-modal-box { max-width: 100% !important; box-shadow: none !important; }
+            body.printing-receivable .modal-tabs,
+            body.printing-receivable .pdf-no-print { display: none !important; }
+            body.printing-receivable .pdf-sheet { border: none !important; padding: 0 !important; }
+        }
+
+
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; z-index: 1500; padding: 16px; }
+        .modal-backdrop.open { display: flex; }
+        .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; box-shadow: 0 20px 45px rgba(0,0,0,0.25); overflow: hidden; }
+        .modal-tabs { display: flex; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .modal-tab { flex: 1; padding: 13px 16px; background: transparent; color: #475569; border-radius: 0; font-size: 13px; font-weight: 700; border-bottom: 3px solid transparent; }
+        .modal-tab.active { background: #fff; color: #16a34a; border-bottom-color: #16a34a; }
+        .modal-body { padding: 20px; }
+        .modal-student { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; color: #334155; }
+        .modal-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+        .modal-field label { font-size: 13px; font-weight: 600; color: #1e293b; }
+        .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .btn-today { background: #e2e8f0; color: #1e293b; padding: 8px 12px; font-size: 12px; }
+        .btn-today:hover { background: #cbd5e1; }
+        .btn-cancel { background: #64748b; color: #fff; padding: 9px 14px; font-size: 13px; }
+        .btn-cancel:hover { background: #475569; }
+        .btn-confirm { background: #16a34a; color: #fff; padding: 9px 16px; font-size: 13px; }
+        .btn-confirm:hover { background: #15803d; }
+    
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 14px; border-radius: 12px; }
+            h1 { font-size: 20px; }
+            button { min-height: 40px; }
+            .toolbar-actions { width: 100%; }
+            .toolbar-actions button { flex: 1 1 auto; }
+            .actions-cell { flex-wrap: wrap; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Özel Ders Takip Paneli (v31)</h1>
+
+    <div class="summary">
+        <div class="card">
+            <h3>Toplam Ders Kaydı</h3>
+            <p id="totalCount">0</p>
+        </div>
+        <div class="card paid">
+            <h3>Tahsil Edilen</h3>
+            <p id="totalPaid">0 ₺</p>
+        </div>
+        <div class="card unpaid" style="border-color:#fde68a;">
+            <h3 style="color:#b45309;">TAHSİL EDİLECEK ÜCRET</h3>
+            <p id="totalAccrued" style="color:#d97706;">0 ₺</p>
+        </div>
+    </div>
+
+    <form id="lessonForm">
+        <input type="text" id="studentName" placeholder="Öğrenci Adı Soyadı" required>
+        <select id="studentGrade" required>
+            <option value="">Sınıf Seçin</option>
+            <option value="5. Sınıf">5. Sınıf</option>
+            <option value="6. Sınıf">6. Sınıf</option>
+            <option value="7. Sınıf">7. Sınıf</option>
+            <option value="8. Sınıf">8. Sınıf</option>
+            <option value="9. Sınıf">9. Sınıf</option>
+            <option value="10. Sınıf">10. Sınıf</option>
+            <option value="11. Sınıf">11. Sınıf</option>
+            <option value="12. Sınıf">12. Sınıf</option>
+            <option value="Mezun">Mezun</option>
+        </select>
+        <select id="lessonDay" required>
+            <option value="">Haftalık Gün Seçin</option>
+            <option value="Pazartesi">Pazartesi</option>
+            <option value="Salı">Salı</option>
+            <option value="Çarşamba">Çarşamba</option>
+            <option value="Perşembe">Perşembe</option>
+            <option value="Cuma">Cuma</option>
+            <option value="Cumartesi">Cumartesi</option>
+            <option value="Pazar">Pazar</option>
+        </select>
+        <input type="time" id="lessonTime" title="Ders Saati" required>
+        <input type="number" id="lessonFee" placeholder="Sabit Ücret (₺)" required min="0" step="any">
+        <select id="paymentStatus">
+            <option value="Ödenmedi">Ödenmedi</option>
+            <option value="Ödendi">Ödendi</option>
+        </select>
+        <input type="date" id="formPaidDate" title="Ödeme Tarihi (Ödendi seçilirse)" style="display:none;">
+        <select id="lessonStatus">
+            <option value="Yapılmadı">Yapılmadı</option>
+            <option value="Yapıldı">Yapıldı</option>
+        </select>
+        <label class="check-wrap" title="Bu ders her hafta aynı gün tekrarlansın mı?">
+            <input type="checkbox" id="repeatWeekly" checked>
+            <span>Her hafta tekrarlansın</span>
+        </label>
+        <button type="submit">+ Kayıt Ekle</button>
+    </form>
+
+    <div class="notice">
+        <strong>Manuel Ders Kuralı:</strong> Tarihler ve dersler asla otomatik üretilmez; yalnızca <strong>+ Ders Ekle</strong> veya tekil kayıt ile eklenir. · <strong>Yedek Aktarım Notu:</strong> iPhone/Safari’de dosya seçici <code>.json</code> dosyasını gizlerse <strong>Yedek Metni Yapıştır</strong> butonuna basıp <code>ozel_ders_yedek.json</code> içeriğini yapıştırarak geri yükleyebilirsiniz.
+    </div>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div id="studentSummaryView">
+        <h2>Ders &amp; Ödeme Geçmişi</h2>
+        <div class="filter-row">
+            <input type="search" id="studentSearchInput" placeholder="Öğrenci ara (ad soyad veya sınıf)..." oninput="renderLessons()">
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Öğrenci</th>
+                        <th>Sınıf</th>
+                        <th>Toplam Ders</th>
+                        <th>Tahsil Edilen</th>
+                        <th>Tahsil Edilecek</th>
+                        <th>Dersler</th>
+                    </tr>
+                </thead>
+                <tbody id="studentSummaryBody"></tbody>
+                <tfoot>
+                    <tr id="studentSummaryFooter" style="background:#f8fafc; font-weight:700;">
+                        <td colspan="2" style="color:#334155;">Özet Toplam</td>
+                        <td id="summaryTotalLessons">0 Ders</td>
+                        <td id="summaryTotalPaid" style="color:#15803d;">0 ₺</td>
+                        <td id="summaryTotalPending" style="color:#dc2626;">0 ₺</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+
+
+    <h2>Haftalık Sabit Öğrenciler</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Öğrenci</th>
+                    <th>Sınıf</th>
+                    <th>Haftalık Gün / Saat</th>
+                    <th>Sabit Ücret</th>
+                    <th>Tekrar</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody id="recurringTableBody"></tbody>
+            <tfoot>
+                <tr style="background:#f8fafc; font-weight:700;">
+                    <td colspan="3" style="text-align:right; color:#334155;">Toplam Sabit Ücret:</td>
+                    <td id="recurringTotalFee" style="color:#0f172a;">0 ₺</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="toolbar">
+        <span>* Verileriniz bu bilgisayarda/tarayıcıda otomatik olarak kaydedilir.</span>
+        <div class="toolbar-actions">
+            <button type="button" id="btnManualSave" onclick="manualSave()" style="background:#16a34a;">Kaydet</button>
+            <button type="button" onclick="exportBackupJSON()" style="background:#0f766e;">Yedek Al (JSON)</button>
+            <button type="button" onclick="document.getElementById('importFile').click()" style="background:#334155;">Yedek Yükle</button>
+            <button type="button" onclick="openPasteModal()" style="background:#7c3aed;">Yedek Metni Yapıştır</button>
+            <input type="file" id="importFile" accept="*/*" style="display:none;" onchange="importBackupJSON(event)">
+            <button type="button" onclick="exportCSV()" style="background:#475569;">Excel (CSV) Olarak İndir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Ödeme Tarihi Sekme Penceresi -->
+<div id="paymentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal-box">
+        <div class="modal-tabs">
+            <button type="button" id="paymentModalTitle" class="modal-tab active">Ödeme Tarihi Girişi</button>
+        </div>
+        <div class="modal-body">
+            <div id="modalStudentInfo" class="modal-student"></div>
+            <div class="modal-field">
+                <label for="modalPaidDate">Ödeme Tarihi</label>
+                <input type="date" id="modalPaidDate" required>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-today" onclick="setModalToday()">Bugün</button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-cancel" onclick="closePaymentModal()">İptal</button>
+                    <button type="button" class="btn-confirm" onclick="confirmPaymentModal()">Ödendi Olarak Kaydet</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sabit Öğrenci İçin Tarih Seçerek Ders Ekleme Penceresi -->
+<div id="addLessonModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addLessonModalTitle">
+    <div class="modal-box">
+        <div class="modal-tabs">
+            <button type="button" id="addLessonModalTitle" class="modal-tab active" style="color:#2563eb; border-bottom-color:#2563eb;">Ders Ekle (Tarih Seç)</button>
+        </div>
+        <div class="modal-body">
+            <div id="addLessonStudentInfo" class="modal-student"></div>
+            <div class="modal-field">
+                <label for="modalLessonDate">Ders Tarihi</label>
+                <input type="date" id="modalLessonDate" required>
+            </div>
+            <div class="modal-field">
+                <label for="modalLessonTime">Ders Saati</label>
+                <input type="time" id="modalLessonTime">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-today" onclick="setAddLessonPlus7()">+1 Hafta</button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-cancel" onclick="closeAddLessonModal()">İptal</button>
+                    <button type="button" class="btn-confirm" style="background:#2563eb;" onclick="confirmAddLessonModal()">Dersi Ekle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sabit Öğrenci Düzenleme Penceresi -->
+<div id="editRecurringModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editRecurringModalTitle">
+    <div class="modal-box">
+        <div class="modal-tabs">
+            <button type="button" id="editRecurringModalTitle" class="modal-tab active" style="color:#0f766e; border-bottom-color:#0f766e;">Sabit Öğrenci Bilgilerini Düzenle</button>
+        </div>
+        <div class="modal-body">
+            <div id="editRecurringInfo" class="modal-student"></div>
+            <div class="modal-field">
+                <label for="editRecName">Öğrenci Adı Soyadı</label>
+                <input type="text" id="editRecName" required>
+            </div>
+            <div class="modal-field">
+                <label for="editRecGrade">Sınıf</label>
+                <select id="editRecGrade">
+                    <option value="">Sınıf Seçin</option>
+                    <option value="5. Sınıf">5. Sınıf</option>
+                    <option value="6. Sınıf">6. Sınıf</option>
+                    <option value="7. Sınıf">7. Sınıf</option>
+                    <option value="8. Sınıf">8. Sınıf</option>
+                    <option value="9. Sınıf">9. Sınıf</option>
+                    <option value="10. Sınıf">10. Sınıf</option>
+                    <option value="11. Sınıf">11. Sınıf</option>
+                    <option value="12. Sınıf">12. Sınıf</option>
+                    <option value="Mezun">Mezun</option>
+                </select>
+            </div>
+            <div class="modal-field">
+                <label for="editRecDay">Haftalık Gün</label>
+                <select id="editRecDay">
+                    <option value="Pazartesi">Pazartesi</option>
+                    <option value="Salı">Salı</option>
+                    <option value="Çarşamba">Çarşamba</option>
+                    <option value="Perşembe">Perşembe</option>
+                    <option value="Cuma">Cuma</option>
+                    <option value="Cumartesi">Cumartesi</option>
+                    <option value="Pazar">Pazar</option>
+                </select>
+            </div>
+            <div class="modal-field">
+                <label for="editRecTime">Ders Saati</label>
+                <input type="time" id="editRecTime">
+            </div>
+            <div class="modal-field">
+                <label for="editRecFee">Sabit Ücret (₺)</label>
+                <input type="number" id="editRecFee" min="0" step="any">
+            </div>
+            <div class="modal-field">
+                <label class="check-wrap">
+                    <input type="checkbox" id="editRecActive">
+                    <span>Her hafta tekrarlansın</span>
+                </label>
+            </div>
+            <div class="modal-actions">
+                <span></span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-cancel" onclick="closeEditRecurringModal()">İptal</button>
+                    <button type="button" class="btn-confirm" style="background:#0f766e;" onclick="confirmEditRecurringModal()">Kaydet ve Dersleri Güncelle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Yedek Metni Yapıştırma Penceresi -->
+<div id="pasteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-tabs">
+            <button type="button" class="modal-tab active">JSON / CSV Yedek Metni Yapıştır</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-field">
+                <label for="pasteBackupText">ozel_ders_yedek.json içeriğini buraya yapıştırın</label>
+                <textarea id="pasteBackupText" rows="8" placeholder='{"lessons": [...], "recurring": [...]}'></textarea>
+            </div>
+            <div class="modal-actions">
+                <span></span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-cancel" onclick="closePasteModal()">İptal</button>
+                    <button type="button" class="btn-confirm" style="background:#7c3aed;" onclick="applyPastedBackup()">Geri Yükle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Öğrenciye Özel Alacak Listesi (PDF Çıktı) Penceresi -->
+<div id="receivablePdfModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receivablePdfTitle">
+    <div class="modal-box pdf-modal-box">
+        <div class="modal-tabs">
+            <button type="button" id="receivablePdfTitle" class="modal-tab active" style="color:#0f766e; border-bottom-color:#0f766e;">Öğrenciye Özel Ders &amp; Bakiye Listesi (PDF)</button>
+        </div>
+        <div class="modal-body">
+            <div id="receivablePdfContent" class="pdf-sheet"></div>
+            <div class="modal-actions pdf-no-print" style="margin-top:16px;">
+                <button type="button" class="btn-cancel" onclick="closeReceivablePdfModal()">Kapat</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-today" onclick="printReceivablePdf()">Yazdır</button>
+                    <button type="button" class="btn-confirm" style="background:#0f766e;" onclick="downloadReceivablePdf()">PDF İndir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    const STORAGE_LESSONS = 'ozel_ders_verileri';
+    const STORAGE_RECURRING = 'ozel_ders_tekrarlananlar';
+
+    function safeLoadStorage(key) {
+        try {
+            const raw = JSON.parse(localStorage.getItem(key));
+            return Array.isArray(raw) ? raw : [];
+        } catch (_) {
+            return [];
+        }
+    }
+    let lessons = safeLoadStorage(STORAGE_LESSONS);
+    let recurring = safeLoadStorage(STORAGE_RECURRING);
+    let toastTimer = null;
+    let pendingPaymentIndex = null;
+    let pendingRecurringIndex = null;
+    let pendingEditRecurringIndex = null;
+    let expandedStudentKeys = new Set();
+    let expandedAllLessonsKeys = new Set();
+
+    function setBanner(type, text) {
+        const el = document.getElementById('statusBanner');
+        el.className = 'status-banner ' + type;
+        el.textContent = text;
+    }
+
+    function showToast(message) {
+        const el = document.getElementById('toast');
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function getTodayISO() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function addDaysISO(isoDate, days) {
+        const base = isoDate ? new Date(isoDate + 'T12:00:00') : new Date();
+        base.setDate(base.getDate() + days);
+        const offset = base.getTimezoneOffset() * 60000;
+        return new Date(base.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function formatDateTR(isoDate) {
+        if (!isoDate) return '-';
+        const parts = String(isoDate).split('-');
+        if (parts.length !== 3) return isoDate;
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function getWeekdayTR(isoDate) {
+        if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate))) return '';
+        const d = new Date(isoDate + 'T12:00:00');
+        const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+        return days[d.getDay()] || '';
+    }
+
+    function updateDayLabelWithDate(dayLabel, newDate) {
+        const weekday = getWeekdayTR(newDate);
+        if (!weekday) return dayLabel;
+        const text = String(dayLabel || '').trim();
+        const timeMatch = text.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+        if (timeMatch) return `${weekday} ${timeMatch[0]}`;
+        return weekday;
+    }
+
+
+
+    let currentPdfMeta = { mode: 'receivable', studentName: 'Ogrenci', grade: '-', dateTR: '', rows: [], totalFee: 0, paidFee: 0, pendingFee: 0 };
+
+    function sanitizeFilenamePart(str) {
+        return String(str || 'Ogrenci')
+            .replace(/[\u0130i]/g, 'I')
+            .replace(/[\u011f\u011e]/g, 'G')
+            .replace(/[\u00fc\u00dc]/g, 'U')
+            .replace(/[\u015f\u015e]/g, 'S')
+            .replace(/[\u00f6\u00d6]/g, 'O')
+            .replace(/[\u00e7\u00c7]/g, 'C')
+            .replace(/[^A-Za-z0-9_-]+/g, '_')
+            .replace(/^_+|_+$/g, '') || 'Ogrenci';
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+    }
+
+    function buildPdfFromJpegPages(pages) {
+        // pages: Array<{ bytes: Uint8Array, widthPx: number, heightPx: number }>
+        // A4 in points: 595.28 x 841.89
+        const pageW = 595.28;
+        const pageH = 841.89;
+        const enc = new TextEncoder();
+        const parts = [];
+        const offsets = [0];
+        let totalLen = 0;
+
+        function pushStr(s) {
+            const b = enc.encode(s);
+            parts.push(b);
+            totalLen += b.length;
+        }
+        function pushBytes(b) {
+            parts.push(b);
+            totalLen += b.length;
+        }
+
+        pushStr('%PDF-1.4\n');
+
+        // Object IDs:
+        // 1: Catalog
+        // 2: Pages
+        // For each page i (0..n-1):
+        //   pageObj = 3 + i*3
+        //   contentObj = 4 + i*3
+        //   imgObj = 5 + i*3
+        const n = pages.length;
+        const pageIds = [];
+        const objects = [];
+
+        for (let i = 0; i < n; i++) {
+            const pageId = 3 + i * 3;
+            const contentId = 4 + i * 3;
+            const imgId = 5 + i * 3;
+            pageIds.push(pageId);
+
+            const p = pages[i];
+            const streamCmd = `q ${pageW.toFixed(2)} 0 0 ${pageH.toFixed(2)} 0 0 cm /Im${i} Do Q\n`;
+            const streamCmdBytes = enc.encode(streamCmd);
+
+            objects.push({
+                id: pageId,
+                body: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] /Resources << /XObject << /Im${i} ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`
+            });
+            objects.push({
+                id: contentId,
+                header: `<< /Length ${streamCmdBytes.length} >>\nstream\n`,
+                bytes: streamCmdBytes,
+                footer: `\nendstream`
+            });
+            objects.push({
+                id: imgId,
+                header: `<< /Type /XObject /Subtype /Image /Width ${p.widthPx} /Height ${p.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`,
+                bytes: p.bytes,
+                footer: `\nendstream`
+            });
+        }
+
+        const allObjs = [
+            { id: 1, body: `<< /Type /Catalog /Pages 2 0 R >>` },
+            { id: 2, body: `<< /Type /Pages /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] /Count ${n} >>` },
+            ...objects
+        ].sort((a, b) => a.id - b.id);
+
+        for (const obj of allObjs) {
+            offsets[obj.id] = totalLen;
+            pushStr(`${obj.id} 0 obj\n`);
+            if (obj.body !== undefined) {
+                pushStr(obj.body + '\n');
+            } else {
+                pushStr(obj.header);
+                pushBytes(obj.bytes);
+                pushStr(obj.footer + '\n');
+            }
+            pushStr('endobj\n');
+        }
+
+        const xrefOffset = totalLen;
+        pushStr(`xref\n0 ${allObjs.length + 1}\n`);
+        pushStr('0000000000 65535 f \n');
+        for (let id = 1; id <= allObjs.length; id++) {
+            const off = String(offsets[id] || 0).padStart(10, '0');
+            pushStr(`${off} 00000 n \n`);
+        }
+        pushStr(`trailer\n<< /Size ${allObjs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+        return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    function renderReceivablePageCanvas(meta, pageRows, pageIndex, totalPages, isLastPage) {
+        const scale = 2;
+        const w = 1240;
+        const h = 1754;
+        const canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        const pad = 70;
+        let y = 80;
+
+        // Header
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(meta.studentName, pad, y);
+
+        const isHistory = meta.mode === 'history';
+        ctx.fillStyle = '#475569';
+        ctx.font = '400 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(
+            isHistory
+                ? `Sınıf: ${meta.grade}  ·  Geçmişte Yapılan Dersler ve Ödeme Raporu`
+                : `Sınıf: ${meta.grade}  ·  Yapılmış ve Ödenmemiş Ders Bakiye Listesi`,
+            pad, y + 34
+        );
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('Düzenleme Tarihi', w - pad, y - 4);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(meta.dateTR, w - pad, y + 24);
+        ctx.textAlign = 'left';
+
+        y += 58;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(pad, y, w - pad * 2, 3);
+        y += 28;
+
+        if (pageRows.length === 0 && pageIndex === 0) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(pad, y, w - pad * 2, 90);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(pad, y, w - pad * 2, 90);
+            ctx.fillStyle = '#475569';
+            ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText(
+                isHistory
+                    ? 'Bu öğrenci için yapılmış ders kaydı bulunmuyor.'
+                    : 'Bu öğrenci için yapılmış ama ödemesi alınmamış ders bulunmuyor.',
+                pad + 24, y + 52
+            );
+        } else if (isHistory) {
+            const tableW = w - pad * 2;
+            const colX = [pad, pad + 56, pad + 216, pad + 426, pad + 586, pad + 776];
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(pad, y, tableW, 48);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(pad, y, tableW, 48);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText('#', colX[0] + 12, y + 30);
+            ctx.fillText('Ders Tarihi', colX[1] + 10, y + 30);
+            ctx.fillText('Gün / Saat', colX[2] + 10, y + 30);
+            ctx.fillText('Ödeme', colX[3] + 10, y + 30);
+            ctx.fillText('Ödeme Tarihi', colX[4] + 10, y + 30);
+            ctx.textAlign = 'right';
+            ctx.fillText('Tutar', w - pad - 14, y + 30);
+            ctx.textAlign = 'left';
+            y += 48;
+
+            pageRows.forEach((r) => {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(pad, y, tableW, 46);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.strokeRect(pad, y, tableW, 46);
+
+                ctx.fillStyle = '#334155';
+                ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(String(r.no), colX[0] + 12, y + 29);
+                ctx.fillText(r.dateTR, colX[1] + 10, y + 29);
+                ctx.fillText(r.day, colX[2] + 10, y + 29);
+                ctx.fillStyle = r.isPaid ? '#15803d' : '#b91c1c';
+                ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(r.isPaid ? 'Ödendi' : 'Ödenmedi', colX[3] + 10, y + 29);
+                ctx.fillStyle = '#334155';
+                ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(r.isPaid ? r.paidDateTR : '-', colX[4] + 10, y + 29);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(`${r.fee.toLocaleString('tr-TR')} ₺`, w - pad - 14, y + 29);
+                ctx.textAlign = 'left';
+                y += 46;
+            });
+
+            if (isLastPage) {
+                y += 22;
+                ctx.fillStyle = '#eff6ff';
+                ctx.fillRect(pad, y, tableW, 74);
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(pad, y, tableW, 74);
+                ctx.lineWidth = 1;
+
+                ctx.fillStyle = '#1e3a8a';
+                ctx.font = '700 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(`Toplam Yapılan: ${meta.rows.length} Ders (${meta.totalFee.toLocaleString('tr-TR')} ₺)`, pad + 20, y + 45);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#15803d';
+                ctx.fillText(`Ödenen: ${meta.paidFee.toLocaleString('tr-TR')} ₺  ·  `, w - pad - 220, y + 45);
+                ctx.fillStyle = '#b91c1c';
+                ctx.fillText(`Ödenmeyen: ${meta.pendingFee.toLocaleString('tr-TR')} ₺`, w - pad - 20, y + 45);
+                ctx.textAlign = 'left';
+            }
+        } else {
+            // Table header
+            const colX = [pad, pad + 70, pad + 290, w - pad - 200];
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(pad, y, w - pad * 2, 48);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(pad, y, w - pad * 2, 48);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillText('#', colX[0] + 16, y + 30);
+            ctx.fillText('Ders Tarihi', colX[1] + 14, y + 30);
+            ctx.fillText('Gün / Saat', colX[2] + 14, y + 30);
+            ctx.textAlign = 'right';
+            ctx.fillText('Tutar', w - pad - 18, y + 30);
+            ctx.textAlign = 'left';
+            y += 48;
+
+            pageRows.forEach((r) => {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(pad, y, w - pad * 2, 46);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.strokeRect(pad, y, w - pad * 2, 46);
+
+                ctx.fillStyle = '#334155';
+                ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(String(r.no), colX[0] + 16, y + 29);
+                ctx.fillText(r.dateTR, colX[1] + 14, y + 29);
+                ctx.fillText(r.day, colX[2] + 14, y + 29);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(`${r.fee.toLocaleString('tr-TR')} ₺`, w - pad - 18, y + 29);
+                ctx.textAlign = 'left';
+                y += 46;
+            });
+
+            if (isLastPage) {
+                y += 22;
+                ctx.fillStyle = '#fef3c7';
+                ctx.fillRect(pad, y, w - pad * 2, 66);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(pad, y, w - pad * 2, 66);
+                ctx.lineWidth = 1;
+
+                ctx.fillStyle = '#92400e';
+                ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                ctx.fillText(`Ödenmemiş Yapılan Ders: ${meta.rows.length} Ders`, pad + 22, y + 41);
+                ctx.textAlign = 'right';
+                ctx.fillText(`Toplam Bakiye: ${meta.totalFee.toLocaleString('tr-TR')} ₺`, w - pad - 22, y + 41);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        // Footer page number
+        ctx.fillStyle = '#64748b';
+        ctx.font = '400 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Sayfa ${pageIndex + 1} / ${totalPages}`, w / 2, h - 42);
+        ctx.textAlign = 'left';
+
+        const jpegUrl = canvas.toDataURL('image/jpeg', 0.92);
+        return { bytes: dataUrlToUint8Array(jpegUrl), widthPx: canvas.width, heightPx: canvas.height };
+    }
+
+    function downloadReceivablePdf() {
+        const meta = currentPdfMeta;
+        const isHistory = meta.mode === 'history';
+        const rowsPerPage = isHistory ? 18 : 22;
+        const chunks = [];
+        if (meta.rows.length === 0) {
+            chunks.push([]);
+        } else {
+            for (let i = 0; i < meta.rows.length; i += rowsPerPage) {
+                chunks.push(meta.rows.slice(i, i + rowsPerPage));
+            }
+        }
+        const pages = chunks.map((chunk, idx) =>
+            renderReceivablePageCanvas(meta, chunk, idx, chunks.length, idx === chunks.length - 1)
+        );
+        const blob = buildPdfFromJpegPages(pages);
+        const prefix = isHistory ? 'Ders_Gecmisi' : 'Bakiye_Listesi';
+        const fileName = `${prefix}_${sanitizeFilenamePart(meta.studentName)}.pdf`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`${fileName} indirildi.`);
+    }
+
+    function openLessonHistoryPdfModal(studentKey) {
+        if (!studentKey) return;
+        const matching = lessons
+            .filter(item => getStudentKey(item.name) === studentKey)
+            .filter(item => item.lessonStatus === 'Yapıldı')
+            .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+        const sample = lessons.find(item => getStudentKey(item.name) === studentKey);
+        const studentName = formatStudentName(sample ? sample.name : studentKey);
+        const studentGrade = sample && sample.grade ? sample.grade : '-';
+        const todayTR = formatDateTR(getTodayISO());
+
+        let totalFee = 0;
+        let paidFee = 0;
+        let pendingFee = 0;
+        const rows = matching.map((item, i) => {
+            const fee = Number(item.fee) || 0;
+            const isPaid = item.status === 'Ödendi';
+            totalFee += fee;
+            if (isPaid) paidFee += fee;
+            else pendingFee += fee;
+            return {
+                no: i + 1,
+                dateTR: formatDateTR(item.date),
+                day: item.day || '-',
+                fee,
+                isPaid,
+                paidDateTR: isPaid && item.paidDate ? formatDateTR(item.paidDate) : '-'
+            };
+        });
+
+        currentPdfMeta = {
+            mode: 'history',
+            studentName,
+            grade: studentGrade,
+            dateTR: todayTR,
+            rows,
+            totalFee,
+            paidFee,
+            pendingFee
+        };
+
+        document.getElementById('receivablePdfTitle').textContent = 'Öğrenciye Özel Ders Geçmişi Raporu (PDF)';
+        document.getElementById('receivablePdfTitle').style.color = '#1d4ed8';
+        document.getElementById('receivablePdfTitle').style.borderBottomColor = '#1d4ed8';
+
+        let rowsHtml = '';
+        if (rows.length === 0) {
+            rowsHtml = '<div class="pdf-empty">Bu öğrenci için yapılmış ders kaydı bulunmuyor.</div>';
+        } else {
+            const trs = rows.map(r => `
+                <tr>
+                    <td>${r.no}</td>
+                    <td>${escapeHtml(r.dateTR)}</td>
+                    <td>${escapeHtml(r.day)}</td>
+                    <td><span class="badge ${r.isPaid ? 'paid' : 'unpaid'}">${r.isPaid ? 'Ödendi' : 'Ödenmedi'}</span></td>
+                    <td>${escapeHtml(r.paidDateTR)}</td>
+                    <td style="text-align:right; font-weight:600;">${r.fee.toLocaleString('tr-TR')} ₺</td>
+                </tr>
+            `).join('');
+            rowsHtml = `
+                <table class="pdf-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Ders Tarihi</th>
+                            <th>Gün / Saat</th>
+                            <th>Ödeme Durumu</th>
+                            <th>Ödeme Tarihi</th>
+                            <th style="text-align:right;">Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>${trs}</tbody>
+                </table>
+                <div class="pdf-total-box" style="background:#eff6ff; border-color:#2563eb; color:#1e3a8a; flex-wrap:wrap; gap:8px;">
+                    <span>Toplam Yapılan: ${rows.length} Ders (${totalFee.toLocaleString('tr-TR')} ₺)</span>
+                    <span style="color:#15803d;">Ödenen: ${paidFee.toLocaleString('tr-TR')} ₺</span>
+                    <span style="color:#b91c1c;">Ödenmeyen: ${pendingFee.toLocaleString('tr-TR')} ₺</span>
+                </div>
+            `;
+        }
+
+        document.getElementById('receivablePdfContent').innerHTML = `
+            <div class="pdf-sheet-head">
+                <div>
+                    <h3 class="pdf-sheet-title">${escapeHtml(studentName)}</h3>
+                    <p class="pdf-sheet-sub">Sınıf: ${escapeHtml(studentGrade)} · Geçmişte yapılan dersler ve ödeme tarihleri</p>
+                </div>
+                <div style="text-align:right; font-size:12px; color:#475569;">
+                    <div>Düzenleme Tarihi</div>
+                    <strong style="color:#0f172a; font-size:13px;">${escapeHtml(todayTR)}</strong>
+                </div>
+            </div>
+            ${rowsHtml}
+        `;
+        document.getElementById('receivablePdfModal').classList.add('open');
+    }
+
+    function openReceivablePdfModal(studentKey) {
+        if (!studentKey) return;
+        const matching = lessons
+            .filter(item => getStudentKey(item.name) === studentKey)
+            .filter(item => item.lessonStatus === 'Yapıldı' && item.status !== 'Ödendi')
+            .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+        const sample = lessons.find(item => getStudentKey(item.name) === studentKey);
+        const studentName = formatStudentName(sample ? sample.name : studentKey);
+        const studentGrade = sample && sample.grade ? sample.grade : '-';
+        const todayTR = formatDateTR(getTodayISO());
+        document.getElementById('receivablePdfTitle').textContent = 'Öğrenciye Özel Ders & Bakiye Listesi (PDF)';
+        document.getElementById('receivablePdfTitle').style.color = '#0f766e';
+        document.getElementById('receivablePdfTitle').style.borderBottomColor = '#0f766e';
+        currentPdfMeta = {
+            mode: 'receivable',
+            studentName,
+            grade: studentGrade,
+            dateTR: todayTR,
+            rows: matching.map((item, i) => ({
+                no: i + 1,
+                dateTR: formatDateTR(item.date),
+                day: item.day || '-',
+                fee: Number(item.fee) || 0
+            })),
+            totalFee: matching.reduce((acc, item) => acc + (Number(item.fee) || 0), 0)
+        };
+
+        let totalFee = 0;
+        let rowsHtml = '';
+        if (matching.length === 0) {
+            rowsHtml = '<div class="pdf-empty">Bu öğrenci için yapılmış ama ödemesi alınmamış ders bulunmuyor.</div>';
+        } else {
+            const trs = matching.map((item, i) => {
+                const fee = Number(item.fee) || 0;
+                totalFee += fee;
+                return `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(formatDateTR(item.date))}</td>
+                        <td>${escapeHtml(item.day || '-')}</td>
+                        <td style="text-align:right; font-weight:600;">${fee.toLocaleString('tr-TR')} ₺</td>
+                    </tr>
+                `;
+            }).join('');
+            rowsHtml = `
+                <table class="pdf-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Ders Tarihi</th>
+                            <th>Gün / Saat</th>
+                            <th style="text-align:right;">Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>${trs}</tbody>
+                </table>
+                <div class="pdf-total-box">
+                    <span>Ödenmemiş Yapılan Ders: ${matching.length} Ders</span>
+                    <span>Toplam Bakiye: ${totalFee.toLocaleString('tr-TR')} ₺</span>
+                </div>
+            `;
+        }
+
+        document.getElementById('receivablePdfContent').innerHTML = `
+            <div class="pdf-sheet-head">
+                <div>
+                    <h3 class="pdf-sheet-title">${escapeHtml(studentName)}</h3>
+                    <p class="pdf-sheet-sub">Sınıf: ${escapeHtml(studentGrade)} · Yalnızca yapılan ve ödemesi alınmamış dersler</p>
+                </div>
+                <div style="text-align:right; font-size:12px; color:#475569;">
+                    <div>Düzenleme Tarihi</div>
+                    <strong style="color:#0f172a; font-size:13px;">${escapeHtml(todayTR)}</strong>
+                </div>
+            </div>
+            ${rowsHtml}
+        `;
+        document.getElementById('receivablePdfModal').classList.add('open');
+    }
+
+    function closeReceivablePdfModal() {
+        document.body.classList.remove('printing-receivable');
+        document.getElementById('receivablePdfModal').classList.remove('open');
+    }
+
+    function printReceivablePdf() {
+        document.body.classList.add('printing-receivable');
+        window.print();
+        setTimeout(() => {
+            document.body.classList.remove('printing-receivable');
+        }, 500);
+    }
+
+    document.getElementById('receivablePdfModal').addEventListener('click', function(e) {
+        if (e.target === this) closeReceivablePdfModal();
+    });
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = String(text ?? '');
+        return div.innerHTML;
+    }
+
+    function saveAll() {
+        lessons = lessons.map(item => item && typeof item === 'object' ? { ...item, name: formatStudentName(item.name) } : item);
+        recurring = recurring.map(rec => rec && typeof rec === 'object' ? { ...rec, name: formatStudentName(rec.name) } : rec);
+        try {
+            localStorage.setItem(STORAGE_LESSONS, JSON.stringify(lessons));
+            localStorage.setItem(STORAGE_RECURRING, JSON.stringify(recurring));
+        } catch (err) {
+            setBanner('err', 'Tarayıcı depolama alanına yazılamadı (yedek almayı unutmayın).');
+        }
+        render();
+    }
+
+    function manualSave() {
+        saveAll();
+        setBanner('ok', `Kaydedildi: ${lessons.length} ders kaydı, ${recurring.length} haftalık öğrenci (iPhone/Safari).`);
+        showToast('Veriler kaydedildi.');
+    }
+
+    function openPaymentModal(index) {
+        const item = lessons[index];
+        if (!item) return;
+        pendingPaymentIndex = index;
+        const fee = Number(item.fee) || 0;
+        document.getElementById('modalStudentInfo').innerHTML =
+            `<strong>${escapeHtml(item.name)}</strong> · ${escapeHtml(item.grade || '-')} · ${escapeHtml(formatDateTR(item.date))} · <strong>${fee.toLocaleString('tr-TR')} ₺</strong>`;
+        const defaultDate = /^\d{4}-\d{2}-\d{2}$/.test(String(item.paidDate || '')) ? item.paidDate : getTodayISO();
+        document.getElementById('modalPaidDate').value = defaultDate;
+        document.getElementById('paymentModal').classList.add('open');
+        document.getElementById('modalPaidDate').focus();
+    }
+
+    function closePaymentModal() {
+        pendingPaymentIndex = null;
+        document.getElementById('paymentModal').classList.remove('open');
+    }
+
+    function setModalToday() {
+        document.getElementById('modalPaidDate').value = getTodayISO();
+    }
+
+    function confirmPaymentModal() {
+        if (pendingPaymentIndex === null || !lessons[pendingPaymentIndex]) return;
+        const chosenDate = document.getElementById('modalPaidDate').value || getTodayISO();
+        const item = lessons[pendingPaymentIndex];
+        item.status = 'Ödendi';
+        item.paidDate = chosenDate;
+        const idx = pendingPaymentIndex;
+        closePaymentModal();
+        saveAll();
+        showToast(`${lessons[idx].name} için ödeme tarihi ${formatDateTR(chosenDate)} olarak kaydedildi.`);
+    }
+
+    function openPasteModal() {
+        document.getElementById('pasteBackupText').value = '';
+        document.getElementById('pasteModal').classList.add('open');
+        document.getElementById('pasteBackupText').focus();
+    }
+
+    function closePasteModal() {
+        document.getElementById('pasteModal').classList.remove('open');
+    }
+
+    document.getElementById('paymentModal').addEventListener('click', function(e) {
+        if (e.target === this) closePaymentModal();
+    });
+    document.getElementById('pasteModal').addEventListener('click', function(e) {
+        if (e.target === this) closePasteModal();
+    });
+    function openAddLessonModal(index) {
+        const rec = recurring[index];
+        if (!rec) return;
+        pendingRecurringIndex = index;
+        const fee = Number(rec.fee) || 0;
+        document.getElementById('addLessonStudentInfo').innerHTML =
+            `<strong>${escapeHtml(rec.name)}</strong> · ${escapeHtml(rec.grade || '-')} · Sabit Gün: <strong>${escapeHtml(rec.day || '-')}</strong> · <strong>${fee.toLocaleString('tr-TR')} ₺</strong>`;
+        const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(rec.lastDate || '')) ? rec.lastDate : getTodayISO();
+        document.getElementById('modalLessonDate').value = baseDate;
+        document.getElementById('modalLessonTime').value = rec.time || '';
+        document.getElementById('addLessonModal').classList.add('open');
+        document.getElementById('modalLessonDate').focus();
+    }
+
+    function closeAddLessonModal() {
+        pendingRecurringIndex = null;
+        window.__tempDetailRec = null;
+        document.getElementById('addLessonModal').classList.remove('open');
+    }
+
+    function setAddLessonPlus7() {
+        const current = document.getElementById('modalLessonDate').value || getTodayISO();
+        document.getElementById('modalLessonDate').value = addDaysISO(current, 7);
+    }
+
+    function confirmAddLessonModal() {
+        const rec = (pendingRecurringIndex === -1 && window.__tempDetailRec)
+            ? window.__tempDetailRec
+            : ((pendingRecurringIndex !== null && recurring[pendingRecurringIndex]) ? recurring[pendingRecurringIndex] : null);
+        if (!rec) return;
+        const chosenDate = document.getElementById('modalLessonDate').value;
+        if (!chosenDate) {
+            alert('Lütfen bir ders tarihi seçin.');
+            return;
+        }
+        const chosenTime = document.getElementById('modalLessonTime').value || rec.time || '';
+        const weekday = getWeekdayTR(chosenDate) || rec.day;
+        const dayLabel = chosenTime ? `${weekday} ${chosenTime}` : weekday;
+
+        lessons.unshift({
+            name: rec.name,
+            grade: rec.grade,
+            date: chosenDate,
+            day: dayLabel,
+            fee: Number(rec.fee) || 0,
+            status: 'Ödenmedi',
+            paidDate: '',
+            lessonStatus: 'Yapılmadı'
+        });
+
+        if (!rec.lastDate || chosenDate > rec.lastDate) {
+            rec.lastDate = chosenDate;
+        }
+        rec.active = true;
+
+        closeAddLessonModal();
+        saveAll();
+        showToast(`${rec.name} için ${formatDateTR(chosenDate)} tarihli ders eklendi.`);
+    }
+
+    document.getElementById('addLessonModal').addEventListener('click', function(e) {
+        if (e.target === this) closeAddLessonModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closePaymentModal();
+            closeAddLessonModal();
+            closePasteModal();
+            closeEditRecurringModal();
+            closeReceivablePdfModal();
+        }
+    });
+
+    function openEditRecurringModal(index) {
+        const rec = recurring[index];
+        if (!rec) return;
+        pendingEditRecurringIndex = index;
+        document.getElementById('editRecurringInfo').innerHTML =
+            `Mevcut Kayıt: <strong>${escapeHtml(rec.name)}</strong> · ${escapeHtml(rec.grade || '-')} · ${escapeHtml(rec.day || '-')}`;
+        document.getElementById('editRecName').value = rec.name || '';
+        document.getElementById('editRecGrade').value = rec.grade || '';
+        document.getElementById('editRecDay').value = rec.day || 'Pazartesi';
+        document.getElementById('editRecTime').value = rec.time || '';
+        document.getElementById('editRecFee').value = Number(rec.fee) || 0;
+        document.getElementById('editRecActive').checked = rec.active !== false;
+        document.getElementById('editRecurringModal').classList.add('open');
+        document.getElementById('editRecName').focus();
+    }
+
+    function closeEditRecurringModal() {
+        pendingEditRecurringIndex = null;
+        document.getElementById('editRecurringModal').classList.remove('open');
+    }
+
+    function confirmEditRecurringModal() {
+        if (pendingEditRecurringIndex === null || !recurring[pendingEditRecurringIndex]) return;
+        const rec = recurring[pendingEditRecurringIndex];
+        const oldName = String(rec.name || '').trim();
+        const oldNameKey = oldName.toLocaleLowerCase('tr-TR');
+
+        const newName = formatStudentName(document.getElementById('editRecName').value);
+        if (!newName) {
+            alert('Lütfen öğrenci adını girin.');
+            return;
+        }
+        const newGrade = document.getElementById('editRecGrade').value;
+        const newDay = document.getElementById('editRecDay').value;
+        const newTime = document.getElementById('editRecTime').value;
+        const newFee = Number(document.getElementById('editRecFee').value) || 0;
+        const newActive = document.getElementById('editRecActive').checked;
+
+        rec.name = newName;
+        rec.grade = newGrade;
+        rec.day = newDay;
+        rec.time = newTime;
+        rec.fee = newFee;
+        rec.active = newActive;
+
+        let updatedLessonCount = 0;
+        lessons.forEach(item => {
+            if (String(item.name || '').trim().toLocaleLowerCase('tr-TR') === oldNameKey) {
+                item.name = newName;
+                if (newGrade) item.grade = newGrade;
+                updatedLessonCount++;
+            }
+        });
+
+        closeEditRecurringModal();
+        saveAll();
+        showToast(
+            updatedLessonCount > 0
+                ? `${newName} güncellendi (${updatedLessonCount} ders kaydının adı da güncellendi).`
+                : `${newName} bilgileri güncellendi.`
+        );
+    }
+
+    document.getElementById('editRecurringModal').addEventListener('click', function(e) {
+        if (e.target === this) closeEditRecurringModal();
+    });
+
+    function renderRecurring() {
+        const tbody = document.getElementById('recurringTableBody');
+        tbody.innerHTML = '';
+        if (recurring.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Henüz tekrarlanan öğrenci kaydı yok.</td></tr>';
+            const totalEl = document.getElementById('recurringTotalFee');
+            if (totalEl) totalEl.textContent = '0 ₺';
+            return;
+        }
+        let totalRecFee = 0;
+        recurring.forEach((rec, index) => {
+            const fee = Number(rec.fee) || 0;
+            totalRecFee += fee;
+            const dayTime = rec.time ? `${rec.day} ${rec.time}` : rec.day;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${index + 1}. ${escapeHtml(formatStudentName(rec.name))}</strong></td>
+                <td>${rec.grade ? `<span class="grade-badge">${escapeHtml(rec.grade)}</span>` : '-'}</td>
+                <td>${escapeHtml(dayTime)}</td>
+                <td><strong>${fee.toLocaleString('tr-TR')} ₺</strong></td>
+                <td>${rec.active ? '<span class="repeat-badge">Haftalık Açık</span>' : '<span class="once-badge">Tek Seferlik</span>'}</td>
+                <td>
+                    <div class="actions-cell">
+                        <button type="button" class="btn-add-date" onclick="openAddLessonModal(${index})">Ders Ekle</button>
+                        <button type="button" class="btn-pdf" onclick="openReceivablePdfModal(getStudentKey(recurring[${index}].name))">Bakiye PDF</button>
+                        <button type="button" class="btn-pdf" style="background:#1d4ed8;" onclick="openLessonHistoryPdfModal(getStudentKey(recurring[${index}].name))">Ders Geçmişi PDF</button>
+                        <button type="button" class="btn-edit" onclick="openEditRecurringModal(${index})">Düzenle</button>
+                        <button type="button" class="btn-del" onclick="deleteRecurring(${index})">Kaldır</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        const totalEl = document.getElementById('recurringTotalFee');
+        if (totalEl) totalEl.textContent = totalRecFee.toLocaleString('tr-TR') + ' ₺';
+    }
+
+    const STUDENT_PALETTE = [
+        { accent: '#2563eb', bg: '#eff6ff' },
+        { accent: '#059669', bg: '#ecfdf5' },
+        { accent: '#d97706', bg: '#fffbeb' },
+        { accent: '#7c3aed', bg: '#f5f3ff' },
+        { accent: '#db2777', bg: '#fdf2f8' },
+        { accent: '#0891b2', bg: '#ecfeff' },
+        { accent: '#ea580c', bg: '#fff7ed' },
+        { accent: '#4f46e5', bg: '#eef2ff' },
+        { accent: '#65a30d', bg: '#f7fee7' },
+        { accent: '#be123c', bg: '#fff1f2' },
+        { accent: '#0d9488', bg: '#f0fdfa' },
+        { accent: '#9333ea', bg: '#faf5ff' }
+    ];
+
+    function getInitials(name) {
+        const formatted = formatStudentName(name);
+        const parts = formatted.split(' ').filter(Boolean);
+        if (parts.length === 0) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('tr-TR');
+        return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase('tr-TR');
+    }
+
+    function capitalizeTR(word) {
+        const w = String(word || '').trim();
+        if (!w) return '';
+        return w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1).toLocaleLowerCase('tr-TR');
+    }
+
+    function formatStudentName(fullName) {
+        const cleaned = String(fullName || '').trim().replace(/\s+/g, ' ');
+        if (!cleaned) return '';
+        const parts = cleaned.split(' ');
+        if (parts.length === 1) return capitalizeTR(parts[0]);
+        const surname = parts[parts.length - 1].toLocaleUpperCase('tr-TR');
+        const givenNames = parts.slice(0, -1).map(p => capitalizeTR(p)).join(' ');
+        return `${givenNames} ${surname}`;
+    }
+
+    function getStudentKey(name) {
+        return String(name || '').trim().toLocaleLowerCase('tr-TR');
+    }
+
+    function toggleStudentAccordion(key) {
+        if (expandedStudentKeys.has(key)) {
+            expandedStudentKeys.clear();
+        } else {
+            expandedStudentKeys.clear();
+            expandedStudentKeys.add(key);
+        }
+        renderLessons();
+    }
+
+    function toggleShowAllStudentLessons(key) {
+        if (expandedAllLessonsKeys.has(key)) {
+            expandedAllLessonsKeys.delete(key);
+        } else {
+            expandedAllLessonsKeys.add(key);
+        }
+        renderLessons();
+    }
+
+    function openDetailAddLessonModalForStudent(studentKey) {
+        if (!studentKey) return;
+        const recIdx = recurring.findIndex(r => getStudentKey(r.name) === studentKey);
+        if (recIdx >= 0) {
+            openAddLessonModal(recIdx);
+            return;
+        }
+        const sample = lessons.find(l => getStudentKey(l.name) === studentKey);
+        if (!sample) return;
+        const tempRec = {
+            name: sample.name,
+            grade: sample.grade || '',
+            day: getWeekdayTR(sample.date) || 'Pazartesi',
+            time: '',
+            fee: Number(sample.fee) || 0,
+            lastDate: sample.date || getTodayISO(),
+            active: false
+        };
+        pendingRecurringIndex = -1;
+        window.__tempDetailRec = tempRec;
+        document.getElementById('addLessonStudentInfo').innerHTML =
+            `<strong>${escapeHtml(tempRec.name)}</strong> · ${escapeHtml(tempRec.grade || '-')} · <strong>${Number(tempRec.fee).toLocaleString('tr-TR')} ₺</strong>`;
+        document.getElementById('modalLessonDate').value = /^\d{4}-\d{2}-\d{2}$/.test(String(tempRec.lastDate)) ? tempRec.lastDate : getTodayISO();
+        document.getElementById('modalLessonTime').value = '';
+        document.getElementById('addLessonModal').classList.add('open');
+        document.getElementById('modalLessonDate').focus();
+    }
+
+    function getStudentColor(name) {
+        const key = String(name || '').trim().toLocaleLowerCase('tr-TR');
+        let hash = 0;
+        for (let i = 0; i < key.length; i++) {
+            hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+        }
+        return STUDENT_PALETTE[Math.abs(hash) % STUDENT_PALETTE.length];
+    }
+
+    function renderLessons() {
+        const summaryBody = document.getElementById('studentSummaryBody');
+        const searchQuery = String(document.getElementById('studentSearchInput')?.value || '').trim().toLocaleLowerCase('tr-TR');
+
+        let paidSum = 0;
+        let accruedSum = 0;
+        const groupsMap = new Map();
+
+        lessons.forEach((item, originalIndex) => {
+            const fee = Number(item.fee) || 0;
+            const payStatus = item.status === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+            const doneStatus = item.lessonStatus === 'Yapıldı' ? 'Yapıldı' : 'Yapılmadı';
+            if (payStatus === 'Ödendi') paidSum += fee;
+            if (doneStatus === 'Yapıldı' && payStatus !== 'Ödendi') accruedSum += fee;
+
+            const key = getStudentKey(item.name) || ('kayit-' + originalIndex);
+            if (!groupsMap.has(key)) {
+                groupsMap.set(key, {
+                    key,
+                    name: item.name || '-',
+                    grade: item.grade || '',
+                    count: 0,
+                    paid: 0,
+                    pending: 0,
+                    entries: []
+                });
+            }
+            const g = groupsMap.get(key);
+            g.count += 1;
+            if (payStatus === 'Ödendi') g.paid += fee;
+            if (doneStatus === 'Yapıldı' && payStatus !== 'Ödendi') g.pending += fee;
+            if (!g.grade && item.grade) g.grade = item.grade;
+            g.entries.push({ item, originalIndex });
+        });
+
+        document.getElementById('totalCount').innerText = lessons.length;
+        document.getElementById('totalPaid').innerText = paidSum.toLocaleString('tr-TR') + ' ₺';
+        document.getElementById('totalAccrued').innerText = accruedSum.toLocaleString('tr-TR') + ' ₺';
+
+        summaryBody.innerHTML = '';
+
+        const groups = Array.from(groupsMap.values())
+            .filter(g => {
+                if (!searchQuery) return true;
+                return String(g.name || '').toLocaleLowerCase('tr-TR').includes(searchQuery) ||
+                    String(g.grade || '').toLocaleLowerCase('tr-TR').includes(searchQuery);
+            })
+            .sort((a, b) => String(a.name).localeCompare(String(b.name), 'tr-TR', { sensitivity: 'base' }));
+
+        if (groups.length === 0) {
+            summaryBody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Gösterilecek öğrenci kaydı bulunamadı.</td></tr>';
+            document.getElementById('summaryTotalLessons').textContent = '0 Ders';
+            document.getElementById('summaryTotalPaid').textContent = '0 ₺';
+            document.getElementById('summaryTotalPending').textContent = '0 ₺';
+            return;
+        }
+
+        let sumLessons = 0;
+        let sumPaid = 0;
+        let sumPending = 0;
+
+        groups.forEach((g, idx) => {
+            sumLessons += g.count;
+            sumPaid += g.paid;
+            sumPending += g.pending;
+            const palette = getStudentColor(g.name);
+            const isOpen = expandedStudentKeys.has(g.key);
+            
+
+            const tr = document.createElement('tr');
+            tr.className = 'student-row student-summary-row';
+            tr.style.setProperty('--student-accent', palette.accent);
+            tr.style.setProperty('--student-bg', palette.bg);
+            tr.onclick = () => toggleStudentAccordion(g.key);
+            tr.innerHTML = `
+                <td>
+                    <div class="student-cell-inner">
+                        <strong style="color:#475569; min-width:22px;">${idx + 1}.</strong>
+                        <span class="student-avatar" style="--student-accent:${palette.accent};">${escapeHtml(getInitials(g.name))}</span>
+                        <span class="student-chip" style="--student-accent:${palette.accent};"><strong>${escapeHtml(formatStudentName(g.name))}</strong></span>
+                    </div>
+                </td>
+                <td>${g.grade ? `<span class="grade-badge">${escapeHtml(g.grade)}</span>` : '-'}</td>
+                <td><strong>${g.count} Ders</strong></td>
+                <td class="amt-paid">${g.paid.toLocaleString('tr-TR')} ₺</td>
+                <td class="${g.pending > 0 ? 'amt-pending' : 'amt-zero'}">${g.pending.toLocaleString('tr-TR')} ₺</td>
+                <td><span class="accordion-toggle-icon">${isOpen ? '▲' : '▼'}</span></td>
+            `;
+            summaryBody.appendChild(tr);
+
+            if (isOpen) {
+                const sortedEntries = [...g.entries].sort((a, b) =>
+                    String(b.item.date || '').localeCompare(String(a.item.date || ''))
+                );
+                const showAll = expandedAllLessonsKeys.has(g.key);
+                const visibleEntries = showAll ? sortedEntries : sortedEntries.slice(0, 5);
+                const remainingCount = sortedEntries.length - visibleEntries.length;
+
+                const drawerRow = document.createElement('tr');
+                drawerRow.className = 'accordion-drawer-row';
+                drawerRow.style.setProperty('--student-accent', palette.accent);
+
+                const rowsHtml = visibleEntries.map(({ item, originalIndex: index }) => {
+                    const fee = Number(item.fee) || 0;
+                    const payStatus = item.status === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+                    const doneStatus = item.lessonStatus === 'Yapıldı' ? 'Yapıldı' : 'Yapılmadı';
+                    const safeDateValue = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || '')) ? item.date : '';
+                    const paidDateBadge = payStatus === 'Ödendi'
+                        ? `<button type="button" class="paid-date-btn" onclick="openPaymentModal(${index})">Ödeme: ${escapeHtml(formatDateTR(item.paidDate))}</button>`
+                        : '';
+                    return `
+                        <tr>
+                            <td><input type="date" class="date-input" value="${escapeHtml(safeDateValue)}" onchange="updateLessonDate(${index}, this.value)"></td>
+                            <td>${escapeHtml(item.day)}</td>
+                            <td>${fee.toLocaleString('tr-TR')} ₺</td>
+                            <td>
+                                <div class="status-group">
+                                    <button type="button" class="badge ${payStatus === 'Ödendi' ? 'paid' : 'unpaid'}" onclick="toggleStatus(${index})">${payStatus}</button>
+                                    ${paidDateBadge}
+                                    <button type="button" class="badge ${doneStatus === 'Yapıldı' ? 'done' : 'not-done'}" onclick="toggleLessonStatus(${index})">${doneStatus}</button>
+                                </div>
+                            </td>
+                            <td><button type="button" class="btn-del" onclick="deleteLesson(${index})">Sil</button></td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const moreBtnHtml = remainingCount > 0
+                    ? `<button type="button" class="btn-more-lessons" data-action="toggle-all" data-student-key="${escapeHtml(g.key)}">Önceki ${remainingCount} dersi daha göster... (Toplam ${sortedEntries.length} Ders)</button>`
+                    : (sortedEntries.length > 5
+                        ? `<button type="button" class="btn-more-lessons" data-action="toggle-all" data-student-key="${escapeHtml(g.key)}">Son 5 derse daralt</button>`
+                        : '');
+
+                drawerRow.innerHTML = `
+                    <td colspan="6">
+                        <div class="accordion-drawer" style="--student-accent:${palette.accent}; --student-bg:${palette.bg};">
+                            <div class="accordion-drawer-header">
+                                <div class="accordion-drawer-title">
+                                    <span>${escapeHtml(formatStudentName(g.name))} — Ders Detayları (${g.count} Ders)</span>
+                                </div>
+                                <div class="accordion-drawer-meta">
+                                    <span class="badge paid">Ödenen: ${g.paid.toLocaleString('tr-TR')} ₺</span>
+                                    <span class="badge not-done">Bekleyen: ${g.pending.toLocaleString('tr-TR')} ₺</span>
+                                    <button type="button" class="btn-add-date" data-action="add-lesson" data-student-key="${escapeHtml(g.key)}">+ Ders Ekle</button>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="accordion-mini-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ders Tarihi</th>
+                                            <th>Gün / Saat</th>
+                                            <th>Ücret</th>
+                                            <th>Ödeme &amp; Ders Durumu</th>
+                                            <th>İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${rowsHtml}</tbody>
+                                </table>
+                            </div>
+                            ${moreBtnHtml}
+                        </div>
+                    </td>
+                `;
+                summaryBody.appendChild(drawerRow);
+            }
+        });
+
+        document.getElementById('summaryTotalLessons').textContent = `${sumLessons} Ders`;
+        document.getElementById('summaryTotalPaid').textContent = `${sumPaid.toLocaleString('tr-TR')} ₺`;
+        document.getElementById('summaryTotalPending').textContent = `${sumPending.toLocaleString('tr-TR')} ₺`;
+    }
+
+    function render() {
+        renderRecurring();
+        renderLessons();
+    }
+
+    function updateLessonDate(index, newDate) {
+        if (!lessons[index] || !newDate) return;
+        const item = lessons[index];
+        item.date = newDate;
+        item.day = updateDayLabelWithDate(item.day, newDate);
+        const studentNameKey = getStudentKey(item.name);
+        recurring.forEach(rec => {
+            if (getStudentKey(rec.name) === studentNameKey && (!rec.lastDate || newDate > rec.lastDate)) {
+                rec.lastDate = newDate;
+            }
+        });
+        saveAll();
+        showToast(`${item.name}: ${formatDateTR(newDate)} (${item.day}) olarak güncellendi.`);
+    }
+
+    const paymentStatusSelect = document.getElementById('paymentStatus');
+    const formPaidDateInput = document.getElementById('formPaidDate');
+
+    function syncFormPaidDateVisibility() {
+        if (paymentStatusSelect.value === 'Ödendi') {
+            formPaidDateInput.style.display = '';
+            if (!formPaidDateInput.value) formPaidDateInput.value = getTodayISO();
+        } else {
+            formPaidDateInput.style.display = 'none';
+            formPaidDateInput.value = '';
+        }
+    }
+
+    paymentStatusSelect.addEventListener('change', syncFormPaidDateVisibility);
+    syncFormPaidDateVisibility();
+
+    document.getElementById('lessonForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const name = formatStudentName(document.getElementById('studentName').value);
+        const grade = document.getElementById('studentGrade').value;
+        const date = getTodayISO();
+        const day = document.getElementById('lessonDay').value;
+        const time = document.getElementById('lessonTime').value;
+        const fee = Number(document.getElementById('lessonFee').value) || 0;
+        const status = paymentStatusSelect.value;
+        const paidDate = status === 'Ödendi' ? (formPaidDateInput.value || getTodayISO()) : '';
+        const lessonStatus = document.getElementById('lessonStatus').value;
+        const repeatWeekly = document.getElementById('repeatWeekly').checked;
+        const dayLabel = time ? `${day} ${time}` : day;
+
+        let addedToRecurring = false;
+        if (repeatWeekly) {
+            const existingIndex = recurring.findIndex(r => getStudentKey(r.name) === getStudentKey(name) && r.day === day);
+            const recObj = { name, grade, day, time, fee, lastDate: date, active: true };
+            if (existingIndex >= 0) recurring[existingIndex] = recObj;
+            else recurring.push(recObj);
+            addedToRecurring = true;
+        }
+
+        if (!addedToRecurring) {
+            lessons.unshift({ name, grade, date, day: dayLabel, fee, status, paidDate, lessonStatus });
+        }
+
+        this.reset();
+        document.getElementById('repeatWeekly').checked = true;
+        syncFormPaidDateVisibility();
+        saveAll();
+        if (addedToRecurring) {
+            showToast(`${name} Haftalık Sabit Öğrenciler listesine eklendi. Ders & Ödeme Geçmişine "Ders Ekle" ile tarih seçerek ekleyebilirsiniz.`);
+        }
+    });
+
+    function deleteRecurring(index) {
+        if (confirm('Bu öğrenciyi haftalık tekrar listesinden kaldırmak istediğinize emin misiniz?')) {
+            recurring.splice(index, 1);
+            saveAll();
+        }
+    }
+
+    function toggleStatus(index) {
+        const item = lessons[index];
+        if (!item) return;
+        if (item.status === 'Ödendi') {
+            item.status = 'Ödenmedi';
+            item.paidDate = '';
+            saveAll();
+            showToast(`${item.name} durumu Ödenmedi olarak güncellendi.`);
+        } else {
+            openPaymentModal(index);
+        }
+    }
+
+    function toggleLessonStatus(index) {
+        lessons[index].lessonStatus = lessons[index].lessonStatus === 'Yapıldı' ? 'Yapılmadı' : 'Yapıldı';
+        saveAll();
+    }
+
+    function deleteLesson(index) {
+        if (confirm('Bu ders kaydını silmek istediğinize emin misiniz?')) {
+            lessons.splice(index, 1);
+            saveAll();
+        }
+    }
+
+    function exportCSV() {
+        let csv = "\uFEFFÖğrenci;Sınıf;Ders Tarihi;Gün/Saat;Ücret;Ödeme Durumu;Ödeme Tarihi;Ders Durumu\n";
+        lessons.forEach(item => {
+            const safeName = String(item.name || '').replace(/;/g, ',');
+            const safeGrade = String(item.grade || '').replace(/;/g, ',');
+            const safeDate = formatDateTR(item.date).replace(/;/g, ',');
+            const safeDay = String(item.day || '').replace(/;/g, ',');
+            const payStatus = item.status === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+            const paidDate = payStatus === 'Ödendi' ? formatDateTR(item.paidDate).replace(/;/g, ',') : '';
+            const doneStatus = item.lessonStatus === 'Yapıldı' ? 'Yapıldı' : 'Yapılmadı';
+            csv += `${safeName};${safeGrade};${safeDate};${safeDay};${item.fee};${payStatus};${paidDate};${doneStatus}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "ozel_ders_takip.csv";
+        link.click();
+    }
+
+    function exportBackupJSON() {
+        const payload = { lessons, recurring };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "ozel_ders_yedek.json";
+        link.click();
+    }
+
+    function normalizeLesson(item) {
+        if (!item || typeof item !== 'object') return null;
+        const name = formatStudentName(item.name || item.studentName || item.ogrenci || '');
+        if (!name) return null;
+        const rawStatus = item.status || item.paymentStatus || item.odemeDurumu || 'Ödenmedi';
+        const status = (rawStatus === 'Ödendi' || rawStatus === true) ? 'Ödendi' : 'Ödenmedi';
+        const rawLessonStatus = item.lessonStatus || item.dersDurumu || 'Yapılmadı';
+        const lessonStatus = (rawLessonStatus === 'Yapıldı' || rawLessonStatus === true) ? 'Yapıldı' : 'Yapılmadı';
+        const fee = Number(String(item.fee ?? item.ucret ?? 0).replace(',', '.')) || 0;
+        return {
+            name,
+            grade: String(item.grade || item.sinif || '').trim(),
+            date: String(item.date || item.tarih || '').trim(),
+            day: String(item.day || item.gun || '').trim(),
+            fee,
+            status,
+            paidDate: status === 'Ödendi' ? String(item.paidDate || item.odemeTarihi || '').trim() : '',
+            lessonStatus
+        };
+    }
+
+    function normalizeRecurring(rec) {
+        if (!rec || typeof rec !== 'object') return null;
+        const name = formatStudentName(rec.name || '');
+        if (!name) return null;
+        return {
+            name,
+            grade: String(rec.grade || '').trim(),
+            day: String(rec.day || '').trim(),
+            time: String(rec.time || '').trim(),
+            fee: Number(String(rec.fee ?? 0).replace(',', '.')) || 0,
+            lastDate: String(rec.lastDate || '').trim(),
+            active: rec.active !== false
+        };
+    }
+
+    function parseCSVBackup(text) {
+        const clean = text.replace(/^\uFEFF/, '').trim();
+        const lines = clean.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return null;
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(sep).map(c => c.trim());
+            if (!cols[0]) continue;
+            const status = cols[5] === 'Ödendi' ? 'Ödendi' : 'Ödenmedi';
+            const paidDateRaw = cols[6] || '';
+            let paidDate = '';
+            if (status === 'Ödendi' && paidDateRaw) {
+                const m = paidDateRaw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+                paidDate = m ? `${m[3]}-${m[2]}-${m[1]}` : paidDateRaw;
+            }
+            const dateRaw = cols[2] || '';
+            const dm = dateRaw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+            const date = dm ? `${dm[3]}-${dm[2]}-${dm[1]}` : dateRaw;
+            rows.push({
+                name: cols[0],
+                grade: cols[1] || '',
+                date,
+                day: cols[3] || '',
+                fee: Number(String(cols[4] || '0').replace(',', '.')) || 0,
+                status,
+                paidDate,
+                lessonStatus: cols[7] === 'Yapıldı' ? 'Yapıldı' : 'Yapılmadı'
+            });
+        }
+        return rows;
+    }
+
+    function applyBackupText(rawInput) {
+        const rawText = String(rawInput || '').replace(/^\uFEFF/, '').trim();
+        if (!rawText) throw new Error('Yedek içeriği boş.');
+
+        let importedLessons = null;
+        let importedRecurring = [];
+
+        if (rawText.startsWith('{') || rawText.startsWith('[')) {
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed)) {
+                importedLessons = parsed;
+            } else if (parsed && Array.isArray(parsed.lessons)) {
+                importedLessons = parsed.lessons;
+                importedRecurring = Array.isArray(parsed.recurring) ? parsed.recurring : [];
+            } else if (parsed && parsed.data && Array.isArray(parsed.data.lessons)) {
+                importedLessons = parsed.data.lessons;
+                importedRecurring = Array.isArray(parsed.data.recurring) ? parsed.data.recurring : [];
+            } else {
+                throw new Error('JSON içinde ders listesi bulunamadı.');
+            }
+        } else {
+            const csvLessons = parseCSVBackup(rawText);
+            if (!csvLessons) throw new Error('Geçersiz JSON veya CSV formatı.');
+            importedLessons = csvLessons;
+        }
+
+        lessons = importedLessons.map(normalizeLesson).filter(Boolean);
+        recurring = importedRecurring.map(normalizeRecurring).filter(Boolean);
+        saveAll();
+        setBanner('ok', `Yedek başarıyla geri yüklendi: ${lessons.length} ders kaydı, ${recurring.length} haftalık öğrenci.`);
+        showToast('Yedek geri yüklendi.');
+    }
+
+    function importBackupJSON(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                applyBackupText(e.target.result);
+            } catch (err) {
+                setBanner('err', 'Yedek dosyası okunamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'));
+            }
+        };
+        reader.onerror = function() {
+            setBanner('err', 'Dosya okuma hatası oluştu.');
+        };
+        reader.readAsText(file, 'utf-8');
+        event.target.value = '';
+    }
+
+    function applyPastedBackup() {
+        try {
+            applyBackupText(document.getElementById('pasteBackupText').value);
+            closePasteModal();
+        } catch (err) {
+            setBanner('err', 'Yapıştırılan yedek okunamadı: ' + (err && err.message ? err.message : 'Bilinmeyen hata'));
+        }
+    }
+
+    document.getElementById('studentSummaryBody').addEventListener('click', function(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        e.stopPropagation();
+        const key = btn.getAttribute('data-student-key') || '';
+        const action = btn.getAttribute('data-action');
+        if (action === 'toggle-all') toggleShowAllStudentLessons(key);
+        else if (action === 'add-lesson') openDetailAddLessonModalForStudent(key);
+        else if (action === 'receivable-pdf') openReceivablePdfModal(key);
+        else if (action === 'history-pdf') openLessonHistoryPdfModal(key);
+    });
+
+    render();
+</script>
+
+</body>
+</html>
