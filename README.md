@@ -1,1 +1,0 @@
-# ozel-ders-takip
