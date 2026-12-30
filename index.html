@@ -1716,6 +1716,70 @@
         document.getElementById('modalLessonDate').value = addDaysISO(current, 7);
     }
 
+
+    function findLessonTimeConflict(dateISO, timeVal, excludeStudentKey = '') {
+        const cleanTime = normalizeTimeHHMM(timeVal);
+        if (!cleanTime) return null;
+        const targetDate = String(dateISO || '').trim();
+        const targetWeekday = getWeekdayTR(targetDate).toLocaleLowerCase('tr-TR');
+
+        // 1. Ders & Ödeme Geçmişi kayıtlarında aynı tarih + aynı saat
+        const lessonConflict = lessons.find(item => {
+            if (!item) return false;
+            if (excludeStudentKey && getStudentKey(item.name) === excludeStudentKey) return false;
+            const itemDate = String(item.date || '').trim();
+            if (!targetDate || itemDate !== targetDate) return false;
+            const parsed = extractDayAndTime(item.day);
+            const itemTime = normalizeTimeHHMM(parsed.time);
+            return itemTime === cleanTime;
+        });
+        if (lessonConflict) {
+            return {
+                source: 'lesson',
+                name: formatStudentName(lessonConflict.name),
+                date: lessonConflict.date,
+                time: cleanTime
+            };
+        }
+
+        // 2. Aktif sabit öğrencilerin o güne denk gelen haftalık slotlarında aynı saat
+        if (targetWeekday && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+            const { startISO: wStart } = getWeekBoundsFromISO(targetDate);
+            const recConflict = recurring.find(rec => {
+                if (!rec || isGuestStudent(rec)) return false;
+                if (excludeStudentKey && getStudentKey(rec.name) === excludeStudentKey) return false;
+                const recDay = String(rec.day || '').trim().toLocaleLowerCase('tr-TR');
+                if (recDay !== targetWeekday) return false;
+                const recTime = normalizeTimeHHMM(rec.time);
+                if (recTime !== cleanTime) return false;
+                const slotDate = getNextDateForWeekdayISO(rec.day, wStart);
+                return !isRecurringRemovedOnDate(rec, slotDate);
+            });
+            if (recConflict) {
+                return {
+                    source: 'recurring',
+                    name: formatStudentName(recConflict.name),
+                    date: targetDate,
+                    time: cleanTime
+                };
+            }
+        }
+        return null;
+    }
+
+    function findRecurringSlotConflict(dayName, timeVal, excludeStudentKey = '') {
+        const cleanDay = String(dayName || '').trim().toLocaleLowerCase('tr-TR');
+        const cleanTime = normalizeTimeHHMM(timeVal);
+        if (!cleanDay || !cleanTime) return null;
+        return recurring.find(rec => {
+            if (!rec || isGuestStudent(rec) || rec.dropped) return false;
+            if (excludeStudentKey && getStudentKey(rec.name) === excludeStudentKey) return false;
+            const recDay = String(rec.day || '').trim().toLocaleLowerCase('tr-TR');
+            const recTime = normalizeTimeHHMM(rec.time);
+            return recDay === cleanDay && recTime === cleanTime;
+        }) || null;
+    }
+
     function confirmAddLessonModal() {
         const rec = (pendingRecurringIndex === -1 && window.__tempDetailRec)
             ? window.__tempDetailRec
@@ -1727,6 +1791,14 @@
             return;
         }
         const chosenTime = document.getElementById('modalLessonTime').value || rec.time || '';
+        const conflict = findLessonTimeConflict(chosenDate, chosenTime, '');
+        if (conflict) {
+            const msg = `girdiginiz saate baska bir ders kaydi var (${conflict.name} · ${formatDateTR(conflict.date)} ${conflict.time})`;
+            alert(msg);
+            setBanner('err', msg);
+            showToast(msg);
+            return;
+        }
         const weekday = getWeekdayTR(chosenDate) || rec.day;
         const dayLabel = chosenTime ? `${weekday} ${chosenTime}` : weekday;
 
@@ -1887,13 +1959,32 @@
         }
         const newFee = rawFeeVal;
 
+        const wasGuest = isGuestStudent(rec);
+        const typeEl = document.getElementById('editRecType');
+        const chosenType = wasGuest && typeEl ? typeEl.value : (rec.studentType || 'sabit');
+        const statusEl = document.getElementById('editRecStatus');
+        const statusVal = (!wasGuest && statusEl) ? statusEl.value : (rec.dropped ? 'dropped' : 'active');
+
+        const willBeSabitActive =
+            (wasGuest && chosenType === 'sabit') ||
+            (!wasGuest && statusVal !== 'to_guest' && statusVal !== 'dropped');
+
+        if (willBeSabitActive && newDay && newTime) {
+            const slotConflict = findRecurringSlotConflict(newDay, newTime, oldNameKey);
+            if (slotConflict) {
+                const msg = `girdiginiz saate baska bir ders kaydi var (${formatStudentName(slotConflict.name)} · ${newDay} ${normalizeTimeHHMM(newTime)})`;
+                alert(msg);
+                setBanner('err', msg);
+                showToast(msg);
+                return;
+            }
+        }
+
         rec.name = newName;
         rec.grade = newGrade;
         rec.day = newDay;
         rec.time = newTime;
-        const wasGuest = isGuestStudent(rec);
-        const typeEl = document.getElementById('editRecType');
-        const chosenType = wasGuest && typeEl ? typeEl.value : (rec.studentType || 'sabit');
+
         if (wasGuest && chosenType === 'sabit') {
             if (!newDay) {
                 alert('Sabit öğrenciye aktarmak için lütfen haftalık günü seçin.');
@@ -1924,8 +2015,6 @@
                 }
             }
         } else {
-            const statusEl = document.getElementById('editRecStatus');
-            const statusVal = statusEl ? statusEl.value : (rec.dropped ? 'dropped' : 'active');
             rec.fee = newFee;
             if (statusVal === 'to_guest') {
                 rec.studentType = 'gecici';
@@ -3828,6 +3917,14 @@
         }
 
         if (studentType === 'gecici') {
+            const guestConflict = findLessonTimeConflict(date, time, '');
+            if (guestConflict) {
+                const msg = `girdiginiz saate baska bir ders kaydi var (${guestConflict.name} · ${formatDateTR(guestConflict.date)} ${guestConflict.time})`;
+                alert(msg);
+                setBanner('err', msg);
+                showToast(msg);
+                return;
+            }
             const existingGuestIdx = recurring.findIndex(r => getStudentKey(r.name) === nameKey && isGuestStudent(r));
             const guestObj = {
                 studentId: existingGuestIdx >= 0 && recurring[existingGuestIdx].studentId ? recurring[existingGuestIdx].studentId : genId('stu'),
@@ -3866,6 +3963,20 @@
         const existingStudent = recurring.find(r => !isGuestStudent(r) && getStudentKey(r.name) === nameKey);
         const studentId = existingStudent && existingStudent.studentId ? existingStudent.studentId : genId('stu');
         const { startISO: wStart } = getCurrentWeekBoundsISO();
+
+        for (const slot of slots) {
+            const recConflict = findRecurringSlotConflict(slot.day, slot.time, nameKey);
+            const slotDate = getNextDateForWeekdayISO(slot.day, wStart);
+            const lessonConflict = findLessonTimeConflict(slotDate, slot.time, nameKey);
+            if (recConflict || lessonConflict) {
+                const conflictName = recConflict ? formatStudentName(recConflict.name) : lessonConflict.name;
+                const msg = `girdiginiz saate baska bir ders kaydi var (${conflictName} · ${slot.day} ${normalizeTimeHHMM(slot.time)})`;
+                alert(msg);
+                setBanner('err', msg);
+                showToast(msg);
+                return;
+            }
+        }
 
         slots.forEach((slot, sIdx) => {
             const sDay = slot.day;
