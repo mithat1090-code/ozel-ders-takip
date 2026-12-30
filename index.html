@@ -3081,10 +3081,13 @@
             const dayCountLabel = extraCount > 0
                 ? `${fixedCount}+${extraCount}${shiftedList.length > 0 ? '+' + shiftedList.length : ''}`
                 : `${entries.length}${shiftedList.length > 0 ? '+' + shiftedList.length : ''}`;
+            const dayDateISO = getNextDateForWeekdayISO(dayName, wStart);
+            const dayDateTR = formatDateTR(dayDateISO);
+            const isTodayCol = dayDateISO === getTodayISO();
             return `
                 <div class="schedule-day-col">
-                    <div class="schedule-day-head">
-                        <span>${escapeHtml(dayName)}</span>
+                    <div class="schedule-day-head"${isTodayCol ? ' style="background:#1d4ed8;"' : ''}>
+                        <span>${escapeHtml(dayName)} <span style="font-weight:500;opacity:0.9;">· ${escapeHtml(dayDateTR)}</span></span>
                         <span class="schedule-day-count">${dayCountLabel}</span>
                     </div>
                     <div class="schedule-day-body">${cardsHtml}</div>
