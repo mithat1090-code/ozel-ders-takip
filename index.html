@@ -27,6 +27,8 @@
         input, select, button, textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit; }
         .date-input { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; color: #1e293b; background: #fff; }
         .date-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+        .fee-input { width: 82px; padding: 5px 6px; font-size: 13px; font-weight: 600; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #0f172a; text-align: right; }
+        .fee-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
         .day-select { padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; color: #1e293b; background: #fff; }
         .day-select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
         .check-wrap { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 9px 12px; border-radius: 6px; font-size: 13px; color: #1e293b; }
@@ -494,20 +496,7 @@
         <div id="extraWeeklySlotsContainer" style="grid-column: 1 / -1; display:none; flex-direction:column; gap:8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px;"></div>
         <input type="date" id="guestLessonDate" title="Ders Tarihi" style="display:none;">
         <input type="number" id="lessonFee" placeholder="Sabit Ücret (₺)" required min="0" step="any">
-        <select id="paymentStatus">
-            <option value="Ödenmedi">Ödenmedi</option>
-            <option value="Ödendi">Ödendi</option>
-        </select>
-        <input type="date" id="formPaidDate" title="Ödeme Tarihi (Ödendi seçilirse)" style="display:none;">
-        <select id="formPaymentMethod" title="Ödeme Türü (Ödendi seçilirse)" style="display:none;">
-            <option value="Belirtilmedi">Belirtilmedi</option>
-            <option value="Nakit">Nakit</option>
-            <option value="Banka">Banka</option>
-        </select>
-        <select id="lessonStatus">
-            <option value="Yapılmadı">Yapılmadı</option>
-            <option value="Yapıldı">Yapıldı</option>
-        </select>
+
         <button type="submit">+ Kayıt Ekle</button>
     </form>
 
@@ -2168,7 +2157,7 @@
                     <td><strong>${fee.toLocaleString('tr-TR')} ₺</strong></td>
                     <td>
                         <div class="actions-cell">
-                            <button type="button" class="btn-add-date" onclick="openAddLessonModal(${index})">Ders Ekle</button>
+                            <button type="button" class="btn-add-date" onclick="openAddLessonModal(${index})">+ Ek Ders Ekle</button>
                             <button type="button" class="btn-drop ${isDropped ? 'is-dropped' : ''}" onclick="toggleDroppedRecurring(${index})">${isDropped ? 'Bıraktı (Geri Al)' : 'Dersi Bıraktı'}</button>
                             <button type="button" class="btn-pdf" onclick="openReceivablePdfModal(getStudentKey(recurring[${index}].name))">Bakiye PDF</button>
                             <button type="button" class="btn-pdf" style="background:#1d4ed8;" onclick="openLessonHistoryPdfModal(getStudentKey(recurring[${index}].name))">Ders Geçmişi PDF</button>
@@ -2208,7 +2197,7 @@
                         <td><strong>${fee.toLocaleString('tr-TR')} ₺</strong></td>
                         <td>
                             <div class="actions-cell">
-                                <button type="button" class="btn-add-date" onclick="openAddLessonModal(${index})">Ders Ekle</button>
+                                <button type="button" class="btn-add-date" onclick="openAddLessonModal(${index})">+ Ek Ders Ekle</button>
                                 <button type="button" class="btn-promote" onclick="openPromoteGuestModal(${index})">Sabite Aktar</button>
                                 <button type="button" class="btn-pdf" onclick="openReceivablePdfModal(getStudentKey(recurring[${index}].name))">Bakiye PDF</button>
                                 <button type="button" class="btn-pdf" style="background:#1d4ed8;" onclick="openLessonHistoryPdfModal(getStudentKey(recurring[${index}].name))">Ders Geçmişi PDF</button>
@@ -3260,7 +3249,7 @@
                                     <input type="time" class="date-input" value="${escapeHtml(safeTimeValue)}" onchange="updateLessonTime(${index}, this.value)" title="Ders Saatini Değiştir">
                                 </div>
                             </td>
-                            <td>${fee.toLocaleString('tr-TR')} ₺</td>
+                            <td><div style="display:inline-flex;align-items:center;gap:4px;"><input type="number" class="fee-input" min="0" step="any" value="${escapeHtml(fee)}" onchange="updateLessonFee(${index}, this.value)" title="Bu ders için alınan/istenen ücret"><span>₺</span></div></td>
                             <td>
                                 <div class="status-group">
                                     <button type="button" class="badge ${payStatus === 'Ödendi' ? 'paid' : 'unpaid'}" onclick="toggleStatus(${index})">${payStatus}</button>
@@ -3298,7 +3287,7 @@
                                     </label>
                                     <span class="badge paid">Ödenen: ${g.paid.toLocaleString('tr-TR')} ₺</span>
                                     <span class="badge not-done">Bekleyen: ${g.pending.toLocaleString('tr-TR')} ₺</span>
-                                    <button type="button" class="btn-add-date" data-action="add-lesson" data-student-key="${escapeHtml(g.key)}">+ Ders Ekle</button>
+                                    <button type="button" class="btn-add-date" data-action="add-lesson" data-student-key="${escapeHtml(g.key)}">+ Ek Ders Ekle</button>
                                     ${g.pending > 0 ? `<button type="button" class="btn-repeat" data-action="bulk-pay" data-student-key="${escapeHtml(g.key)}">Toplu Ödeme (${g.pending.toLocaleString('tr-TR')} ₺)</button>` : ''}
                                 </div>
                             </div>
@@ -3715,6 +3704,21 @@
         showToast(`${item.name}: ${formatDateTR(newDate)} (${item.day}) olarak güncellendi.`);
     }
 
+    function updateLessonFee(index, rawVal) {
+        const item = lessons[index];
+        if (!item) return;
+        const cleaned = String(rawVal ?? '').replace(',', '.').trim();
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num < 0) {
+            alert('Ücret sıfır veya pozitif bir sayı olmalıdır.');
+            renderLessons();
+            return;
+        }
+        item.fee = num;
+        saveAll();
+        showToast(`${item.name}: bu dersin ücreti ${num.toLocaleString('tr-TR')} ₺ olarak güncellendi.`);
+    }
+
     function updateLessonTime(index, newTime) {
         const item = lessons[index];
         if (!item) return;
@@ -3727,26 +3731,9 @@
         showToast(`${item.name}: ders saati ${cleanTime || 'temizlendi'} olarak güncellendi.`);
     }
 
-    const paymentStatusSelect = document.getElementById('paymentStatus');
-    const formPaidDateInput = document.getElementById('formPaidDate');
-
-    const formPaymentMethodSelect = document.getElementById('formPaymentMethod');
-
     function syncFormPaidDateVisibility() {
-        if (paymentStatusSelect.value === 'Ödendi') {
-            formPaidDateInput.style.display = '';
-            formPaymentMethodSelect.style.display = '';
-            if (!formPaidDateInput.value) formPaidDateInput.value = getTodayISO();
-        } else {
-            formPaidDateInput.style.display = 'none';
-            formPaidDateInput.value = '';
-            formPaymentMethodSelect.style.display = 'none';
-            formPaymentMethodSelect.value = 'Belirtilmedi';
-        }
+        // Öğrenci ekleme formundan ödeme ve ders durumu alanları kaldırıldı.
     }
-
-    paymentStatusSelect.addEventListener('change', syncFormPaidDateVisibility);
-    syncFormPaidDateVisibility();
 
     function syncWeeklySlotsForm() {
         const typeEl = document.getElementById('studentType');
@@ -3818,10 +3805,10 @@
         const day = studentType === 'gecici' ? '' : document.getElementById('lessonDay').value;
         const time = document.getElementById('lessonTime').value;
         const fee = Number(document.getElementById('lessonFee').value) || 0;
-        const status = paymentStatusSelect.value;
-        const paidDate = status === 'Ödendi' ? (formPaidDateInput.value || getTodayISO()) : '';
-        const paymentMethod = status === 'Ödendi' ? (formPaymentMethodSelect.value || 'Belirtilmedi') : '';
-        const lessonStatus = document.getElementById('lessonStatus').value;
+        const status = 'Ödenmedi';
+        const paidDate = '';
+        const paymentMethod = '';
+        const lessonStatus = 'Yapılmadı';
 
         const trimmedName = String(document.getElementById('studentName').value || '').trim();
         if (!trimmedName) {
