@@ -1735,6 +1735,21 @@
     }
 
 
+    function getScheduleSlotKeyForWeek(weekStartISO, rec, dayName) {
+        const { startISO } = getWeekBoundsFromISO(weekStartISO || getCurrentWeekBoundsISO().startISO);
+        const nameKey = getStudentKey(rec && rec.name);
+        const dayKey = String(dayName || (rec && rec.day) || '').trim().toLocaleLowerCase('tr-TR');
+        const timeKey = normalizeTimeHHMM(rec && rec.time);
+        return `${startISO}|${nameKey}|${dayKey}|${timeKey}`;
+    }
+
+    function isCancelledRecurringSlotOnDate(rec, dayName, dateISO) {
+        if (!rec || !dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateISO))) return false;
+        const { startISO } = getWeekBoundsFromISO(dateISO);
+        const key = getScheduleSlotKeyForWeek(startISO, rec, dayName || rec.day);
+        return cancelledSlots.includes(key);
+    }
+
     function findLessonTimeConflict(dateISO, timeVal, excludeStudentKey = '') {
         const cleanTime = normalizeTimeHHMM(timeVal);
         if (!cleanTime) return null;
@@ -1749,7 +1764,13 @@
             if (!targetDate || itemDate !== targetDate) return false;
             const parsed = extractDayAndTime(item.day);
             const itemTime = normalizeTimeHHMM(parsed.time);
-            return itemTime === cleanTime;
+            if (itemTime !== cleanTime) return false;
+            const itemKey = getStudentKey(item.name);
+            const matchingRec = recurring.find(r => r && !isGuestStudent(r) && getStudentKey(r.name) === itemKey && normalizeTimeHHMM(r.time) === cleanTime);
+            if (matchingRec && item.lessonStatus !== 'Yapıldı' && isCancelledRecurringSlotOnDate(matchingRec, getWeekdayTR(itemDate) || parsed.day, itemDate)) {
+                return false;
+            }
+            return true;
         });
         if (lessonConflict) {
             return {
@@ -1760,7 +1781,7 @@
             };
         }
 
-        // 2. Aktif sabit öğrencilerin o güne denk gelen haftalık slotlarında aynı saat
+        // 2. Aktif sabit öğrencilerin o güne denk gelen haftalık slotlarında aynı saat (iptal edilmiş slotlar hariç)
         if (targetWeekday && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
             const { startISO: wStart } = getWeekBoundsFromISO(targetDate);
             const recConflict = recurring.find(rec => {
@@ -1771,7 +1792,9 @@
                 const recTime = normalizeTimeHHMM(rec.time);
                 if (recTime !== cleanTime) return false;
                 const slotDate = getNextDateForWeekdayISO(rec.day, wStart);
-                return !isRecurringRemovedOnDate(rec, slotDate);
+                if (isRecurringRemovedOnDate(rec, slotDate)) return false;
+                if (isCancelledRecurringSlotOnDate(rec, rec.day, slotDate)) return false;
+                return true;
             });
             if (recConflict) {
                 return {
@@ -1785,16 +1808,23 @@
         return null;
     }
 
-    function findRecurringSlotConflict(dayName, timeVal, excludeStudentKey = '') {
+    function findRecurringSlotConflict(dayName, timeVal, excludeStudentKey = '', referenceDateISO = '') {
         const cleanDay = String(dayName || '').trim().toLocaleLowerCase('tr-TR');
         const cleanTime = normalizeTimeHHMM(timeVal);
         if (!cleanDay || !cleanTime) return null;
+        const refDate = /^\d{4}-\d{2}-\d{2}$/.test(String(referenceDateISO || ''))
+            ? String(referenceDateISO)
+            : (selectedWeekStartISO || getCurrentWeekBoundsISO().startISO);
+        const { startISO: wStart } = getWeekBoundsFromISO(refDate);
+        const slotDate = getNextDateForWeekdayISO(dayName, wStart);
         return recurring.find(rec => {
             if (!rec || isGuestStudent(rec) || rec.dropped) return false;
             if (excludeStudentKey && getStudentKey(rec.name) === excludeStudentKey) return false;
             const recDay = String(rec.day || '').trim().toLocaleLowerCase('tr-TR');
             const recTime = normalizeTimeHHMM(rec.time);
-            return recDay === cleanDay && recTime === cleanTime;
+            if (recDay !== cleanDay || recTime !== cleanTime) return false;
+            if (isCancelledRecurringSlotOnDate(rec, rec.day, slotDate)) return false;
+            return true;
         }) || null;
     }
 
@@ -2361,6 +2391,44 @@
         const idx = cancelledSlots.indexOf(key);
         const formattedName = formatStudentName(rec.name);
         if (idx >= 0) {
+            const currentBounds = getCurrentWeekBoundsISO();
+            const activeStart = selectedWeekStartISO || currentBounds.startISO;
+            const { startISO: wStart } = getWeekBoundsFromISO(activeStart);
+            const targetDay = dayName || rec.day || '';
+            const slotDate = getNextDateForWeekdayISO(targetDay, wStart);
+            const recKey = getStudentKey(rec.name);
+            const recTime = normalizeTimeHHMM(rec.time);
+
+            // İptali geri alırken bu gün ve saatte başka bir ders veya aktif sabit ders varsa uyar
+            const otherLessonConflict = lessons.find(item => {
+                if (!item) return false;
+                if (getStudentKey(item.name) === recKey) return false;
+                if (String(item.date || '').trim() !== slotDate) return false;
+                const parsed = extractDayAndTime(item.day);
+                return normalizeTimeHHMM(parsed.time) === recTime;
+            });
+            const otherRecConflict = recurring.find((otherRec, oIdx) => {
+                if (oIdx === recIndex || !otherRec || isGuestStudent(otherRec) || otherRec.dropped) return false;
+                if (getStudentKey(otherRec.name) === recKey) return false;
+                const oDay = String(otherRec.day || '').trim().toLocaleLowerCase('tr-TR');
+                const oTime = normalizeTimeHHMM(otherRec.time);
+                if (oDay !== String(targetDay).trim().toLocaleLowerCase('tr-TR') || oTime !== recTime) return false;
+                const oDate = getNextDateForWeekdayISO(otherRec.day, wStart);
+                if (isRecurringRemovedOnDate(otherRec, oDate)) return false;
+                return !isCancelledRecurringSlotOnDate(otherRec, otherRec.day, oDate);
+            });
+
+            if (otherLessonConflict || otherRecConflict) {
+                const conflictName = otherLessonConflict
+                    ? formatStudentName(otherLessonConflict.name)
+                    : formatStudentName(otherRecConflict.name);
+                const msg = `girdiginiz saate baska bir ders kaydi var (${conflictName} · ${formatDateTR(slotDate)} ${recTime})`;
+                alert(msg);
+                setBanner('err', msg);
+                showToast(msg);
+                return;
+            }
+
             cancelledSlots.splice(idx, 1);
             saveCancelledSlots();
             renderWeeklySchedule();
